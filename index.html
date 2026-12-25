@@ -1363,8 +1363,8 @@ function steer(mode,sample){
     x=sample[0]-baseline[0];y=sample[1]-baseline[1];
   }
   const s=sin(screenAngle*rad),c=cos(screenAngle*rad);
-  const shape=v=>Math.tanh(3.45*Math.sign(v)*Math.max(0,Math.abs(v)-.004));
-  aimX=shape(x*c-y*s+roll*.35);
+  const shape=v=>Math.tanh(6.2*Math.sign(v)*Math.max(0,Math.abs(v)-.002));
+  aimX=shape(x*c-y*s+roll*.5);
   aimY=shape(x*s+y*c);
   repaint();
 }
@@ -1428,16 +1428,16 @@ window.addEventListener('pointermove',e=>{
 },{passive:true});
 function followTilt(dt){
   const gx=motionOn?aimX:mouseX,gy=motionOn?aimY:mouseY;
-  const speed=motionOn?10.8:4.8;
+  const speed=motionOn?15.5:4.8;
   const k=1-Math.exp(-Math.min(dt,.07)*speed);
   const oldX=leanX,oldY=leanY;
   leanX=Math.abs(leanX-gx)<.0009?gx:lerp(leanX,gx,k);
   leanY=Math.abs(leanY-gy)<.0009?gy:lerp(leanY,gy,k);
   if(leanX!==oldX||leanY!==oldY){
-    const m=touch?5:9;
+    const m=motionOn?13:(touch?5:9);
     stage.style.setProperty('--ix',(leanX*m).toFixed(2)+'px');
-    stage.style.setProperty('--iy',(-leanY*m*.7).toFixed(2)+'px');
-    stage.style.setProperty('--glint',(50+leanX*44).toFixed(1)+'%');
+    stage.style.setProperty('--iy',(-leanY*m*.78).toFixed(2)+'px');
+    stage.style.setProperty('--glint',(50+leanX*52).toFixed(1)+'%');
   }
   return gx!==leanX||gy!==leanY;
 }
@@ -1450,14 +1450,15 @@ function draw(){
   const driftX=sin(.138*time)*7.8+sin(.258*time)*2.15;
   const driftY=sin(.114*time)*3.7;
   const tiltScale=(reduced.matches?.78:1)/Math.pow(zoom,.64);
-  const gy=leanY*102*tiltScale, gx=leanX*165*tiltScale;
+  const gy=leanY*(motionOn?155:102)*tiltScale, gx=leanX*(motionOn?245:165)*tiltScale;
   if(viewer.software){
     if(Math.abs(gx-coarseX)>12||!gx)coarseX=gx;
     if(Math.abs(gy-coarseY)>9||!gy)coarseY=gy;
   }
   const turnX=viewer.software?coarseX:gx,turnY=viewer.software?coarseY:gy;
-  const camX=clamp(tx-turnX,-195,195)+(viewer.software?0:driftX);
-  const camY=clamp(ty-turnY,-110,110)-baseShift/zoom+(viewer.software?0:driftY);
+  const maxX=motionOn?260:195,maxY=motionOn?165:110;
+  const camX=clamp(tx-turnX,-maxX,maxX)+(viewer.software?0:driftX);
+  const camY=clamp(ty-turnY,-maxY,maxY)-baseShift/zoom+(viewer.software?0:driftY);
   const close=zoom>1.18;
   if(close!==stage.classList.contains('zoomed')){
     stage.classList.toggle('zoomed',close);
